@@ -41,6 +41,8 @@ private:
     priority_queue<int> maxHeap;
     //hash map to group tasks by score to detect ties 
     unordered_map<int, vector <Task>>  scoreGroups; 
+    // queue to log the completed tasks from first to last
+    queue<Task> completedHistory;
 
 public: 
     void addTask(const Task& task){
@@ -58,6 +60,7 @@ public:
         }
 
         //drain max heap into temporary vector 
+        // get the unique scores from highest to lowest 
         vector<int> sortedScoresDesc;
         priority_queue<int> tempHeap = maxHeap;
         while (!tempHeap.empty()) {
@@ -85,7 +88,6 @@ public:
                 }
 
                 //if interactiveTies is enabled, the user picks which tied task goes first 
-
                 if (interactiveTies) {
                     int choice = 0;
                     cout << "Enter the number of the task you want to do first(1-"
@@ -104,7 +106,7 @@ public:
                         continue;
                     }
                 } else {
-                    std::cout << "  -> Keeping default order (equal priority of completion).\n";
+                    cout << "  -> Keeping default order (equal priority of completion).\n";
                 }
             }
 
@@ -114,5 +116,90 @@ public:
             }
         }
     }
+
+// check if we have tasks left to score and sort
+bool hasTasks() const {
+    return !executionStack.empty();
+}
+
+// peek to see if we have another task and if not we throw a runtime error 
+Task peekNextTask() const {
+    if (executionStack.empty()) {
+       throw runtime_error("Empty Stack.");
+    }
+    return executionStack.top();
+}
+
+Task completeTopTask() {
+    if (executionStack.empty()) {
+       throw runtime_error("All tasks are done! Good job :)");
+    }
+    // assign topTask to the top most element of the stack and pop to get the next one
+    Task topTask = executionStack.top();
+    executionStack.pop();
+
+    // record the finished task into our queue 
+    completedHistory.push(topTask);
+
+    cout << "Completed from the top of the stack going down: ";
+    topTask.print();
+    cout << "\n";
+    return topTask;
+}
+
+// get the count for the completed number of tasks
+size_t getCompletedCount() const {
+    return completedHistory.size();
+}
+
+// print out the completed history for the visual learners and such 
+void printCompletedHistory() const {
+    cout << "\n--- Completed Task History (first to last) ---\n";
+    if (completedHistory.empty()) {
+       cout << "You haven't gotten anything done yet babe.\n";
+       return;
+    }
+
+    // make sure to make a temp copy so if we print it won't empty the stored queue 
+    queue<Task> tempQ = completedHistory;
+    int step = 1;
+    while(!tempQ.empty()) {
+       cout << step++ < ". ";
+       tempQ.front().print();
+       cout << "\n";
+       tempQ.pop();
+    }
+  }
+};
+
+// Unit testing!!!
+void testing() {
+    cout << "--- Running the edge case tests ---\n";
+    // default constructor 
+    PriorityTodoManager manager;
+
+    // testing valid inputs 
+    bool caughtInvalid = false;
+    try {
+        Task invalid("Invalid Task", 8, 3, 6);
+    } catch (const invalid_argument&) {
+         caughtInvalid = true;
+    }
+    // assert() will evaluate the bool inside the parentheses 
+    assert(caughtInvalid && "Should be rejecting if time > 5");
+    cout << "Test 1 has passed!! Our input bounds are enforced correctly :) \n";
+
+    // now tests 2 and 3 that cover duplicate scoring values, scoring in general, and stack ordering(LIFO)
+    // the order is name, time, difficulty, then urgency 
+    Task task1("Water plants", 1, 1, 5 );
+    Task task2("Cook pancit with partner<3", 3, 3, 10);
+    Task task3("Build set for tech", 5, 4, 7);
+    Task 
+  
+    
+     
+
+
+
 
 
