@@ -195,7 +195,34 @@ void testing() {
     Task task2("Cook pancit with partner<3", 3, 3, 10);
     Task task3("Build set for tech", 5, 4, 7);
     Task 
-  
+
+
+int main() {
+    //running test method first to make sure everything is working 
+    runTests(); 
+
+
+    ccout << "\n sample run! \n"; 
+    PriorityTodoManager mondaytodo;
+    mondaytodo.addTask(Task("Study for math final", 5, 5, 9)) //score is 19
+    mondaytodo.addTask(Task("wash dishes", 2, 1, 5));          // score is 8 
+    mondaytodo.addTask(Task("Study for CS final", 5, 5, 9));  // score is 19: tie 
+    
+    //can switch to true if you want to pick which task goes on top for the tie
+    mondaytodo.buildStack(false);
+
+//showing all tasks up next
+    cout << "\n--- adding to your monday todo list :D ---\n";
+    while (mondaytodo.hasTasks()) {
+        cout << "tasks up next: ";
+        mondaytodo.peekNextTask().print();
+        cout << "\n";
+        mondaytodo.completeTopTask();
+    }
+
+    return 0;
+
+}
     
      
 
