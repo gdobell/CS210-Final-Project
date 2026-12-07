@@ -1,5 +1,11 @@
-# include <string>
-# include <iostream>
+#include <cassert> // for assert()
+#include <string>
+#include <iostream>
+#include <queue>  // for queue and priority_queue
+#include <stack> // for stack
+#include <stdexcept> // for invalid_argument and runtime_error
+#include <unordered_map> 
+#include <vector>
 using namespace std;
 
 struct Task {
@@ -28,20 +34,20 @@ struct Task {
 
     // print function for each task 
     void print() const {
-         cout << """ << name << "" (Score: " << score << " | Time: " << estTime 
+         cout << "\"" << name << "\" (Score: " << score << " | Time: " << estTime 
          << ", Difficulty: " << difficulty << ", Urgency: " << urgency << ")";
     }
 };
 
 class PriorityToDoManager{
 private: 
-    //stack for all tasks, highest score on top
+    //Data structure #1: stack for all tasks, highest score on top
     stack<Task> executionStack;
-    // max heap to track unique priority scores
+    //Data structure #2: max heap to track unique priority scores
     priority_queue<int> maxHeap;
-    //hash map to group tasks by score to detect ties 
+    //Data structure #3: hash map to group tasks by score to detect ties 
     unordered_map<int, vector <Task>>  scoreGroups; 
-    // queue to log the completed tasks from first to last
+    //Data structure #4: queue to log the completed tasks from first to last
     queue<Task> completedHistory;
 
 public: 
@@ -164,7 +170,7 @@ void printCompletedHistory() const {
     queue<Task> tempQ = completedHistory;
     int step = 1;
     while(!tempQ.empty()) {
-       cout << step++ < ". ";
+       cout << step++ << ". ";
        tempQ.front().print();
        cout << "\n";
        tempQ.pop();
@@ -176,7 +182,7 @@ void printCompletedHistory() const {
 void testing() {
     cout << "--- Running the edge case tests ---\n";
     // default constructor 
-    PriorityTodoManager manager;
+    PriorityToDoManager manager;
 
     // testing valid inputs 
     bool caughtInvalid = false;
@@ -194,24 +200,53 @@ void testing() {
     Task task1("Water plants", 1, 1, 5 );
     Task task2("Cook pancit with partner<3", 3, 3, 10);
     Task task3("Build set for tech", 5, 4, 7);
-    Task 
+    Task task4("Clean apartment", 3, 1, 9); // 13
+
+    // now add the tasks 
+    manager.addTask(task1);
+    manager.addTask(task2);
+    manager.addTask(task3);
+    manager.addTask(task4);
+
+    // add all the tasks to manager and organize them onto the executionStack
+    manager.buildStack(false);
+
+    assert(manager.peekNextTask().score == 16);
+    // verifies that during our testing, no tasks were marked 
+    // completed right after the execution stack was built
+    assert(manager.getCompletedCount() == 0);
+
+    // now execute the tasks 
+    Task first = manager.completeTopTask(); 
+    Task second = manager.completeTopTask(); 
+    Task third = manager.completeTopTask(); 
+    Task fourth = manager.completeTopTask(); 
+
+     assert(first.score == 16 && second.score == 16);
+     assert(third.name == "Clean apartment");
+     assert(fourth.name == "Water plants");
+     assert(!manager.hasTasks());
+
+     // fourth test, testing the completed history queue for fifo 
+     assert(manager.getCompletedCount() == 4);
+     cout << "Test 2, 3, and 4 passed!! Stack, max-heap, hash map, and history queue are all good!!\n";
+}
 
 
 int main() {
     //running test method first to make sure everything is working 
-    runTests(); 
+    testing(); 
 
-
-    ccout << "\n sample run! \n"; 
-    PriorityTodoManager mondaytodo;
-    mondaytodo.addTask(Task("Study for math final", 5, 5, 9)) //score is 19
-    mondaytodo.addTask(Task("wash dishes", 2, 1, 5));          // score is 8 
+    cout << "\n sample run! \n"; 
+    PriorityToDoManager mondaytodo;
+    mondaytodo.addTask(Task("Study for math final", 5, 5, 9)); //score is 19: tie 
+    mondaytodo.addTask(Task("Wash dishes", 2, 1, 5));          // score is 8 
     mondaytodo.addTask(Task("Study for CS final", 5, 5, 9));  // score is 19: tie 
     
     //can switch to true if you want to pick which task goes on top for the tie
     mondaytodo.buildStack(false);
 
-//showing all tasks up next
+    //showing all tasks up next
     cout << "\n--- adding to your monday todo list :D ---\n";
     while (mondaytodo.hasTasks()) {
         cout << "tasks up next: ";
