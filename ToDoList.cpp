@@ -92,7 +92,7 @@ private:
 
     // AI disclosure. We havent coded graphs before so we got some help.
     // Data structure #6: Directed Acyclic Graph (DAG) for task prerequisites
-    unordered_map(string, vector<string>> adjList;
+    unordered_map<string, vector<string>> adjList;
     unordered_map<string, int> inDegree;
 
     // helper function: depth-first-search(DFS) to make sure B stays a pre req for A 
@@ -135,19 +135,19 @@ private:
             maxHeap.push(task.score);
         }
         // appends the task to the vector for its score in the hash map
-        scoreGroups[task.score].push_back(task):
+        scoreGroups[task.score].push_back(task);
     }
 
 public: 
     void addTask(const Task& task){
-        if (allTasks.find(task.name_ != allTasks.end() {
+        if (allTasks.find(task.name) != allTasks.end()) {
             throw invalid_argument("Task with this name already exists: " + task.name);
         }
         allTasks.emplace(task.name, task);
         inDegree[task.name] = 0;
 
-        // reguser subtasks into the tree as prereqs for the parent task
-        for (const auto& sub: task,subtasks) {
+        //Register subtasks into the tree as prereqs for the parent task
+        for (const auto& sub: task.subtasks) {
             if (allTasks.find(sub.name) == allTasks.end()) {
                 addTask(sub);
             }
@@ -162,7 +162,7 @@ public:
             throw invalid_argument("Both tasks must exist before creating a dependency!!");
         }  
         if (prereqName == dependentName) {
-           throw incalid_argument("A task can't depend on itself dummy.");
+           throw invalid_argument("A task can't depend on itself dummy.");
         }
 
         unordered_set<string> visited;
@@ -188,11 +188,11 @@ public:
         scoreGroups.clear();
 
         // work on a copy of inDegree so the og graph stays intact for future rebuilds
-        unordered_map<string, int> cirrentInDegree = inDegree;
+        unordered_map<string, int> currentInDegree = inDegree;
 
         // start the heap and hash map only with tasks that have 0 unmet prereqs
         for (const auto& pair : allTasks) {
-            const string& taskname = pair.first;
+            const string& taskName = pair.first;
             if (currentInDegree[taskName] == 0) {
                 enqueueAvailableTask(pair.second);
             }
@@ -204,10 +204,10 @@ public:
         // recursively pick the highest-scoring unlocked group from the maxHeap
         while (!maxHeap.empty()) {
             int topScore = maxHeap.top();
-            maxheap.pop();
+            maxHeap.pop();
 
             // guard against stale score entries if a bucket was already emptied
-            if (scoreGroups[topScore].emptu()) {
+            if (scoreGroups[topScore].empty()) {
                 continue;
             }
 
@@ -248,22 +248,23 @@ public:
             resolvedBatch.push_back(t);
         }
 
-        // schedule each task in this batck and unlock the grpah neighbors
+        // schedule each task in this batch and unlock the graph neighbors
         for (const Task& scheduled : resolvedBatch) {
             orderedExecution.push_back(scheduled);
 
             // decrement inDegree for every task that was waiting on 'scheduled'
             for (const string& dependentName : adjList[scheduled.name]) {
-                currentInDegree[depenentName]--;
-                // if all prerews for depenentName are fufilled, we can unlock it
-                if (currentInDegree[depenentName] == 0) {
-                    enqueueAVailableTask(allTasks.at(dependentName));
+                currentInDegree[dependentName]--;
+                // if all prereqs for dependentName are fulfilled, we can unlock it
+                if (currentInDegree[dependentName] == 0) {
+                    enqueueAvailableTask(allTasks.at(dependentName));
                 }
             }
+          }
         }
 
         // push onto executionStack in reverse order so that the first stack sits on top (LIFO)
-        for (auto it = orderedExecution.rbegin(); it != orderedExecution.rend(); i++) {
+        for (auto it = orderedExecution.rbegin(); it != orderedExecution.rend(); it++) {
             executionStack.push(*it);
         }
     }
@@ -546,10 +547,10 @@ void testing() {
     cout << "Test 1 passed! Our input bounds are enforced correctly.\n";
 
     // Tests #2-4: duplicate scores, LIFO stack, and history queue order(FIFO)
-    Test task1("Water plants", 1, 1, 5);   //7
-    Task task2("Cook pancit with partner<3", 3, 3, 10) // 16
+    Task task1("Water plants", 1, 1, 5);   //7
+    Task task2("Cook pancit with partner<3", 3, 3, 10); // 16
     Task task3("Build set for tech", 5, 4, 7);  // 16
-    Task task4 ("Clean apartment", 3, 1, 9);  // 13
+    Task task4("Clean apartment", 3, 1, 9);  // 13
 
     manager.addTask(task1);
     manager.addTask(task2);
@@ -578,13 +579,13 @@ void testing() {
     Task lowScorePrereq("Write essay rough draft", 2, 2, 5); // 9
     Task highScoreDependent("Submit final essay", 5, 5, 10);  // 20
 
-    depmanager.addTask(lowScorePrereq);
+    depManager.addTask(lowScorePrereq);
     depManager.addTask(highScoreDependent);
-    depmanager.addDependency("Write essay rough draft", "Submit final essay");
+    depManager.addDependency("Write essay rough draft", "Submit final essay");
 
-    depmanager.buildStack(false);
+    depManager.buildStack(false);
     assert(depmanager.peekNextTask().name == "Write essay rough draft");
-    depmanager.completeTopTask();
+    depManager.completeTopTask();
     assert(depManager.peekNextTask().name == "Submit final essay");
     cout << "Test #5 passed! Our graph's topological sort handles prereqs correctly.\n";
 
