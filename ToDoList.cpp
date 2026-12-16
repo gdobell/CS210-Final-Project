@@ -309,7 +309,232 @@ size_t getCompletedCount() const {
     return completedHistory.size();
 }
 
-// ------------------------------START FROM HERE -----------------------------
+// ------------------------------START FROM HERE ----------------------------
+void printAllRegisteredTrees() const{
+    if(allTasks.empty()){
+        cout<< "you haven't added any tasks yet! \n";
+        return;
+    }
+    cout << "\n current tasks and subtasks :P\n";
+    
+        for (const auto& pair : allTasks) {
+            // print all tasks with the highest scores (with no subtasks needed) as tree roots
+            if (inDegree.at(pair.first) == 0) {
+                pair.second.printTree();
+            }
+        }
+    }
+//prints out all the tasks you've done
+    void printCompletedHistory() const {
+        cout << "\n All your finished tasks :D good job! \n";
+        //checks if the completed history queue is empty 
+        if (completedHistory.empty()) {
+            cout << "You haven't gotten anything done yet.. lock in\n";
+            return;//exit early if no tasks are done
+        }
+//creates temporary copy of the queue so we dont erase the original history while printing
+        queue<Task> tempQ = completedHistory;
+        int step = 1;
+        // Loop until every item in the temporary queue has been processed
+        while (!tempQ.empty()) {
+            cout << step++ << ". "; // Print the current step number, then increment it for the next loop
+            tempQ.front().print();// Print the details of the task at the front of the queue
+            cout << "\n";// Move to a new line
+            tempQ.pop();// Remove the printed task from the temporary queue to move to the next one
+        }
+    }
+};
+
+//command line input helpers 
+// prompts the user for a number until they enter a valid number within [minVal, maxVal].
+int readIntInRange(const string& prompt, int minVal, int maxVal){
+    int value; //stores user input 
+
+    //loops until a valid input is recieved and returned 
+    while(true){
+    cout<< prompt; //display prompt message to user
+
+        //read integer and verify if it falls within the allowed interval 
+    if(cin>> value && value >= minVal && value <= maxVal){
+        //Clear any leftover characters (like extra spaces at the end)
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        return value; // the input was valid so we exit the loop and return the number
+    }
+        cin.clear(); // Reset any error flags on cin (this happens if they typed letters instead of numbers)
+
+        //discard invalid input up to the next newline so it doesn't cause an infinite loop
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        //tells user they have an invalid input before loop repeats
+        cout << "Invalid input. Please enter a number between "
+             << minVal << " and " << maxVal << ".\n";
+    }
+}
+
+// asks the user for a line of text until they enter something that's not blank
+string readLineTrimmed(const string& prompt) {
+    string line;
+    while (true) {
+        cout << prompt;
+        //skips any leading whitepaces like spaces or tabs
+        getline(cin >> ws, line);
+        //check the user actually typed in visible characters that arent spaces/enters
+        if (!line.empty()) {
+            return line;
+        }
+        //if their input was empty show this
+        cout << "Input cannot be empty.\n";
+    }
+}
+// Prompts the user to create a task (and optionally attach subtasks to its N-ary tree)
+Task promptTaskFromUser(bool allowSubtasks = true) {
+    //everything that is prompted and read in
+    string name = readLineTrimmed("Task name: ");
+    int t = readIntInRange("Estimated time (1-5): ", 1, 5);
+    int d = readIntInRange("Difficulty (1-5): ", 1, 5);
+    int u = readIntInRange("Urgency (5-10): ", 5, 10);
+
+    //creats new task based off what they inputted 
+
+    Task newTask(name, t, d, u);
+
+    //adds subtasks if they want 
+    if (allowSubtasks) {
+        char addSub;
+        cout << "Does \"" << name << "\" have smaller subtasks? (y/n): ";
+        cin >> addSub;
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+        while (addSub == 'y' || addSub == 'Y') {
+            cout << "\n  --- Entering Subtask for \"" << name << "\" ---\n";
+            Task sub = promptTaskFromUser(false);
+            newTask.addSubtask(sub);
+
+            cout << "Add another subtask for \"" << name << "\"? (y/n): ";
+            cin >> addSub;
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        }
+    }
+
+    return newTask;
+}
+
+void runInteractiveCLI() {
+    PriorityToDoManager userManager;
+    bool stackBuilt = false;
+
+    cout << "\n============================================\n";
+    cout << "   Welcome to Your Priority Task Manager!   \n";
+    cout << "============================================\n";
+    //displays all the menu options
+    while (true) {
+        cout << "\nChoose an option:\n"
+             << "  1. Add a new task (with optional subtasks)\n"
+             << "  2. Add a task prerequisite (Task A before Task B)\n"
+             << "  3. View current task trees\n"
+             << "  4. Build / sort execution stack (with interactive tie-breaker)\n"
+             << "  5. Peek next highest-priority task\n"
+             << "  6. Complete top task\n"
+             << "  7. Complete ALL remaining tasks in order\n"
+             << "  8. View completed task history\n"
+             << "  0. Exit\n";
+        //read a menu number between 0 and 8 using helper function
+        int choice = readIntInRange("Enter choice (0-8): ", 0, 8);
+
+        //exit condition with goodbye message
+        if (choice == 0) {
+            cout << "bye, good luck with your tasks <3\n";
+            break;
+        }
+
+         // we put task operations in a try-catch block to handle errors better
+        try {
+            switch (choice) {
+                case 1: {// add a new task
+                    Task t = promptTaskFromUser(true); //ask user for task details
+                    userManager.addTask(t);//save new task to the task manager 
+                    stackBuilt = false; // Mark stack as outdated since a new task was added
+                    cout << "Added \"" << t.name << "\" successfully! "
+                         << "(Total tree time: " << t.getTotalTreeTime() << ")\n";
+                    break;
+                }
+                case 2: {//link two tasks with prerequisite rule 
+                    //stop early if there aren't enough tasks to link
+                    if (userManager.isEmptyRegistry()) {
+                        cout << "Add at least two tasks first.\n";
+                        break;
+                    }
+                    //messages to prompt user to add tasks and creates it
+                    string prereq = readLineTrimmed("Enter the (prerequisite) task name you need to do first: ");
+                    string dependent = readLineTrimmed("Enter the (dependent) task name is unlocked after: ");
+                    userManager.addDependency(prereq, dependent); 
+                    stackBuilt = false;
+                    cout << "Dependency task added: \"" << prereq << "\" -> \"" << dependent << "\"\n";
+                    break;
+                }
+                case 3: {//view current task trees with our print function 
+                    userManager.printAllRegisteredTrees();
+                    break;
+                }
+                case 4: {//Build / sort execution stack (with interactive tie-breaker)
+                    //checks if there are tasks inputted already 
+                    if (userManager.isEmptyRegistry()) {
+                        cout << "No tasks to sort yet. Add tasks first!\n";
+                        break;
+                    }
+                    //builds execution stack
+                    userManager.buildStack(true);
+                    stackBuilt = true;
+                    cout << "Execution stack built! Top task is ready.\n";
+                    break;
+                }
+                
+                case 5: {//Peek next highest-priority task
+                    if (!stackBuilt) {//we need a stack to do peek function
+                        cout << "Building stack first...\n"; 
+                        userManager.buildStack(true);
+                        stackBuilt = true;
+                    }
+                    cout << "Next up: ";
+                    userManager.peekNextTask().print();
+                    cout << "\n";
+                    break;
+                }
+                case 6: {//Complete top task
+                    if (!stackBuilt) { //need to build stack to to take top priority task off
+                        cout << "Building stack first...\n";
+                        userManager.buildStack(true);
+                        stackBuilt = true;
+                    }
+                    userManager.completeTopTask();
+                    break;
+                }
+                case 7: {//Complete ALL remaining tasks in order
+                    if (!stackBuilt) { //need stack for this function
+                        userManager.buildStack(true);
+                        stackBuilt = true;
+                    }
+                    cout << "\n--- Completing All Tasks in Priority Order ---\n";
+                    while (userManager.hasTasks()) {//while there are still tasks in the stack
+                        userManager.completeTopTask(); //take off top task until there are no more tasks
+                    }
+                    break;
+                }
+                case 8: {//View completed task history
+                    userManager.printCompletedHistory();//use print function
+                    break;
+                }
+            }
+            //error if they input a number that is not any of the above 
+        } catch (const exception& e) {
+            cout << "[Error]: " << e.what() << "\n";
+        }
+    }
+}
+
+
+
+//START FROM HERE
+//-----OLD CODE FROM HERE/----------
         
 // print out the completed history for the visual learners and such 
 void printCompletedHistory() const {
@@ -333,14 +558,14 @@ void printCompletedHistory() const {
 
 // Unit testing!!!
 void testing() {
-    cout << "--- Running the edge case tests ---\n";
+    cout << "--- Running automated unit tests ---\n";
     // default constructor 
     PriorityToDoManager manager;
 
     // testing valid inputs 
     bool caughtInvalid = false;
     try {
-        Task invalid("Invalid Task", 8, 3, 6);
+        Task invalid("Invalid Task", 6, 3, 7);
     } catch (const invalid_argument&) {
          caughtInvalid = true;
     }
