@@ -5,7 +5,10 @@
 #include <stack> // for stack
 #include <stdexcept> // for invalid_argument and runtime_error
 #include <unordered_map> 
+#include <unordered_set>
 #include <vector>
+#include <algorithm> // for reverse()
+#include <limits> // for numeric_limits
 using namespace std;
 
 struct Task {
@@ -14,6 +17,10 @@ struct Task {
     int difficulty;
     int urgency;
     int score;
+
+// data structure #5: N-ary Tree
+// It allows each task to branch into smaller subtasks
+vector<Task> subtasks;
 
     // catching errors with inputs to make sure only valid arguments are submitted to our functions
     Task(const string& n, int t, int d, int u): name(n), estTime(t), difficulty(d), urgency(u) {
@@ -30,6 +37,36 @@ struct Task {
          }
 
          score = estTime + difficulty + urgency;
+    }
+
+    // add a child node to the tasks in the N-ary tree
+    void addSubtask(const Task& subtask) {
+        subtasks.push_back(subtask);
+    }
+
+    //post-order traversal: calculates the total estimated time including all the subtasks
+    int getTotalTreeTime() const {
+        int total = estTime;
+        for (const auto& child : subtasks) {
+            total += child.getTotalTreeTime();
+        }
+        return total;
+    }
+
+    // pre-order traversal: prints the task and subtask heiarchy with indents 
+    void printTree(int depth = 0) const {
+        for (int i = 0; i < depth; i++) {
+            cout << "  ";
+        }
+        if (depth > 0) {
+            cout << "|---";
+        }
+        print();
+        cout << "\n";
+
+        for (const auto& child : subtasks) {
+            child.printTree(depth + 1);
+        }
     }
 
     // print function for each task 
@@ -50,84 +87,198 @@ private:
     //Data structure #4: queue to log the completed tasks from first to last
     queue<Task> completedHistory;
 
+    // an overall lookup table of all the registered tasks by name vs by score 
+    unordered_map<string, Task> allTasks;
+
+    // AI disclosure. We havent coded graphs before so we got some help.
+    // Data structure #6: Directed Acyclic Graph (DAG) for task prerequisites
+    unordered_map(string, vector<string>> adjList;
+    unordered_map<string, int> inDegree;
+
+    // helper function: depth-first-search(DFS) to make sure B stays a pre req for A 
+    // and not the other way around
+    bool createsCycle(const string& current, const string& target, unordered_set<string>& visited) const {
+        // if a path exists, then we return true which signals addDependency 
+        // to throw an exception and reject the edge
+        if (current == target) {
+            return true;
+        }
+        // mark the node as visited 
+        visited.insert(current);
+
+        // if current has at least one task that depends on it, then return false
+        auto it = adjList.find(current);
+        if (it != adjList.end()) {
+            // if any branch finds target and returns true, then true will 
+            // auomatically go to the top of the recusrion stack
+            for (const string& neighbor : it -> second) {
+                if (visited.find(neighbor) == visited.end()) {
+                    if (createsCycle(neighbor, target, visited)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        // if target is not found, then this branch is safe, and we return false 
+        return false;
+    }
+
+    // makes sure that is we have duplicate scores, each active score will
+    // be in the maxHeap only once while scoreGroups holds the actual list of tied tasks
+    void enqueueAvailableTask(const Task& task) {
+        // if this score has not been seen yet in the hash map 
+        // OR a task needs to be pushed back onto maxHeap because it got popped earlier but 
+        // recently unlocked due to a prerequisite being fulfilled
+        if (scoreGroups.find(task.score) == scoreGroups.end() ||
+            scoreGroups[task.score].empty()) {
+            // then we add the score to the heap once
+            maxHeap.push(task.score);
+        }
+        // appends the task to the vector for its score in the hash map
+        scoreGroups[task.score].push_back(task):
+    }
+
 public: 
     void addTask(const Task& task){
-        //if the score hasn't been seen yet push it to max heap
-        if(scoreGroups.find(task.score) == scoreGroups.end()) {
-            maxHeap.push(task.score); 
+        if (allTasks.find(task.name_ != allTasks.end() {
+            throw invalid_argument("Task with this name already exists: " + task.name);
         }
-        scoreGroups[task.score].push_back(task); 
+        allTasks.emplace(task.name, task);
+        inDegree[task.name] = 0;
+
+        // reguser subtasks into the tree as prereqs for the parent task
+        for (const auto& sub: task,subtasks) {
+            if (allTasks.find(sub.name) == allTasks.end()) {
+                addTask(sub);
+            }
+            addDependency(sub.name, task.name);
+        }
     }
-    // drains max heap from lowest to highest score to onto the stack, placing highest priority on top 
+
+    // add a directed edge: prereqName -> dependentName
+    void addDependency(const string& prereqName, const string& dependentName) {
+        if (allTasks.find(prereqName) == allTasks.end() ||
+            allTasks.find(dependentName) == allTasks.end()) {
+            throw invalid_argument("Both tasks must exist before creating a dependency!!");
+        }  
+        if (prereqName == dependentName) {
+           throw incalid_argument("A task can't depend on itself dummy.");
+        }
+
+        unordered_set<string> visited;
+        if (createsCycle(dependentName, prereqName, visited)) {
+            throw invalid_argument("2 way relationship detected between \"" + prereqName +
+                                   "\" and \"" + dependentName + "\".");
+        }
+
+        adjList[prereqName].push_back(dependentName);
+        inDegree[dependentName]++;
+    }
+
+
+    //topological sort, max-heap, and a hash map that breaks ties 
     void buildStack(bool interactiveTies = false) {
         // clears any items from the execution stack 
         while (!executionStack.empty()) {
             executionStack.pop();
         }
+        while (!maxHeap.empty()) {
+            maxHeap.pop();
+        }
+        scoreGroups.clear();
 
-        //drain max heap into temporary vector 
-        // get the unique scores from highest to lowest 
-        vector<int> sortedScoresDesc;
-        priority_queue<int> tempHeap = maxHeap;
-        while (!tempHeap.empty()) {
-            sortedScoresDesc.push_back(tempHeap.top());
-            tempHeap.pop();
+        // work on a copy of inDegree so the og graph stays intact for future rebuilds
+        unordered_map<string, int> cirrentInDegree = inDegree;
+
+        // start the heap and hash map only with tasks that have 0 unmet prereqs
+        for (const auto& pair : allTasks) {
+            const string& taskname = pair.first;
+            if (currentInDegree[taskName] == 0) {
+                enqueueAvailableTask(pair.second);
+            }
         }
 
-        // push onto stack in reverse order (lowest to highest) to place highest score task on top
-        //iterate backward through sortedScoresDesc from lowest to highest
-        for (auto it = sortedScoresDesc.rbegin(); it != sortedScoresDesc.rend(); ++it) {
-            int score = *it;
+        // store the tasks in the order they should be executed
+        vector<Task> orderedExecution;
 
-            //get all tasks that have this specific score
-            vector<Task> tiedTasks = scoreGroups[score];
+        // recursively pick the highest-scoring unlocked group from the maxHeap
+        while (!maxHeap.empty()) {
+            int topScore = maxHeap.top();
+            maxheap.pop();
 
-            //check if there are multiple tasks that have a tie in score
+            // guard against stale score entries if a bucket was already emptied
+            if (scoreGroups[topScore].emptu()) {
+                continue;
+            }
+
+            // pull all unlocked tasks that share the highest score 
+            vector<Task> tiedTasks = scoreGroups[topScore];
+            scoreGroups[topScore].clear();
+
+            vector<Task> resolvedBatch;
+
+            //check if multiple unlocked tasks tied on this score 
             if (tiedTasks.size() > 1) {
-                cout << "\n[TIE: You have tasks with same priority  - Score " << score << "]:\n";
-
-                //display numbered list of all tied tasks to user
-                for (size_t i = 0; i < tiedTasks.size(); ++i) {
+                cout << "\n[TIE: You have unlocked tasks with the same priority - Score " 
+                     << topScore << "]:\n";
+                for (size_t i = 0; i < tiedTasks.size(); i++) {
                     cout << "  " << (i + 1) << ". ";
                     tiedTasks[i].print();
                     cout << "\n";
                 }
-
-                //if interactiveTies is enabled, the user picks which tied task goes first 
-                if (interactiveTies) {
-                    int choice = 0;
-                    cout << "Enter the number of the task you want to do first(1-"
-                              << tiedTasks.size() << "): ";
-                    cin >> choice;
-
-                    if (choice >= 1 && choice <= static_cast<int>(tiedTasks.size())) {
-                        Task chosen = tiedTasks[choice - 1];
-                        tiedTasks.erase(tiedTasks.begin() + (choice - 1));
-
-                        // push remaining tied tasks first, then chosen task on top
-                        for (const auto& t : tiedTasks) {
-                            executionStack.push(t);
-                        }
-                        executionStack.push(chosen);
-                        continue;
-                    }
-                } else {
-                    cout << "  -> Keeping default order (equal priority of completion).\n";
+            // let the user pick which tied task should go first if interactiveTies is on
+            if (interactiveTies) {
+                int choice = 0;
+                cout << "Enter the number of the task you want to do first (1-" << tiedTasks.size()
+                     << "): ";
+                while (!(cin >> choice) || choice < 1 ||
+                       choice > static_cast<int>(tiedTasks.size())) {
+                    cin.clear();
+                    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                    cout << "Invalid choice. Enter 1-" << tiedTasks.size() << ": ";
                 }
-            }
-
-            // push onto execution stack 
-            for (const auto& t : tiedTasks) {
-                executionStack.push(t);
+                // put the chosen task first, then append the rest of the tied tasks
+                resolvedBatch.push_back(tiedTasks[choice - 1]);
+                tiedTasks.erase(tiedTasks.begin() + (choice - 1));
+            } else {
+                cout << " -> Keeping the default order(equal priority of completion.\n";
             }
         }
+        for (const auto& t : tiedTasks) {
+            resolvedBatch.push_back(t);
+        }
+
+        // schedule each task in this batck and unlock the grpah neighbors
+        for (const Task& scheduled : resolvedBatch) {
+            orderedExecution.push_back(scheduled);
+
+            // decrement inDegree for every task that was waiting on 'scheduled'
+            for (const string& dependentName : adjList[scheduled.name]) {
+                currentInDegree[depenentName]--;
+                // if all prerews for depenentName are fufilled, we can unlock it
+                if (currentInDegree[depenentName] == 0) {
+                    enqueueAVailableTask(allTasks.at(dependentName));
+                }
+            }
+        }
+
+        // push onto executionStack in reverse order so that the first stack sits on top (LIFO)
+        for (auto it = orderedExecution.rbegin(); it != orderedExecution.rend(); i++) {
+            executionStack.push(*it);
+        }
     }
+            
 
 // check if we have tasks left to score and sort
 bool hasTasks() const {
     return !executionStack.empty();
 }
 
+// returns true if no tasks have been added to the manager yet
+bool isEmptyRegistry() const {
+    return allTasks.empty();
+}
+        
 // peek to see if we have another task and if not we throw a runtime error 
 Task peekNextTask() const {
     if (executionStack.empty()) {
@@ -158,6 +309,8 @@ size_t getCompletedCount() const {
     return completedHistory.size();
 }
 
+// ------------------------------START FROM HERE -----------------------------
+        
 // print out the completed history for the visual learners and such 
 void printCompletedHistory() const {
     cout << "\n--- Completed Task History (first to last) ---\n";
