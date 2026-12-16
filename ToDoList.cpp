@@ -309,7 +309,6 @@ size_t getCompletedCount() const {
     return completedHistory.size();
 }
 
-// ------------------------------START FROM HERE ----------------------------
 void printAllRegisteredTrees() const{
     if(allTasks.empty()){
         cout<< "you haven't added any tasks yet! \n";
