@@ -89,6 +89,8 @@ private:
 
     // an overall lookup table of all the registered tasks by name vs by score 
     unordered_map<string, Task> allTasks;
+    // tracks only the top-level tasks so subtasks don't get printed twice 
+    unordered_set<string> rootTasks;
 
     // AI disclosure. We havent coded graphs before so we got some help.
     // Data structure #6: Directed Acyclic Graph (DAG) for task prerequisites
@@ -139,17 +141,21 @@ private:
     }
 
 public: 
-    void addTask(const Task& task){
+    void addTask(const Task& task, bool isRoot = true){
         if (allTasks.find(task.name) != allTasks.end()) {
             throw invalid_argument("Task with this name already exists: " + task.name);
         }
         allTasks.emplace(task.name, task);
         inDegree[task.name] = 0;
 
+        if (isRoot) {
+            rootTasks.insert(task.name);
+        }
+        
         //Register subtasks into the tree as prereqs for the parent task
         for (const auto& sub: task.subtasks) {
             if (allTasks.find(sub.name) == allTasks.end()) {
-                addTask(sub);
+                addTask(sub, false); // false = this is a child node, not a root 
             }
             addDependency(sub.name, task.name);
         }
@@ -317,11 +323,8 @@ void printAllRegisteredTrees() const{
     }
     cout << "\n current tasks and subtasks :P\n";
     
-        for (const auto& pair : allTasks) {
-            // print all tasks with the highest scores (with no subtasks needed) as tree roots
-            if (inDegree.at(pair.first) == 0) {
-                pair.second.printTree();
-            }
+        for (const string& rootName : rootTasks) {
+            allTasks.at(rootName).printTree();
         }
     }
 //prints out all the tasks you've done
@@ -539,7 +542,7 @@ void testing() {
     // Test #1: input validation
     bool caughtInvalid = false;
     try {
-        Task invalid("Invalid Task", 5, 3, 7);
+        Task invalid("Invalid Task", 6, 3, 7);
     } catch (const invalid_argument&) {
         caughtInvalid = true;
     }
@@ -584,7 +587,7 @@ void testing() {
     depManager.addDependency("Write essay rough draft", "Submit final essay");
 
     depManager.buildStack(false);
-    assert(depmanager.peekNextTask().name == "Write essay rough draft");
+    assert(depManager.peekNextTask().name == "Write essay rough draft");
     depManager.completeTopTask();
     assert(depManager.peekNextTask().name == "Submit final essay");
     cout << "Test #5 passed! Our graph's topological sort handles prereqs correctly.\n";
@@ -601,17 +604,17 @@ void testing() {
 
     // Test #7: N-ary Subtask Tree traversal and auto prerews linking
     PriorityToDoManager treeManager;
-    Task finalsProject("Study for CS210 Final", 1, 5, 10);  // 16
+    Task finalsProject("Study for CS210 final", 1, 5, 10);  // 16
     finalsProject.addSubtask(Task("Review Trees, Graphs, and Algorithms", 4, 5, 8)); // 17
     finalsProject.addSubtask(Task("Make cheat sheets", 3, 5, 7)); // 15
     finalsProject.addSubtask(Task("Take practice test", 4, 4, 8)); // 16
 
-    assert(finalsProject.getTotalTreeTime() == 15);
+    assert(finalsProject.getTotalTreeTime() == 12);
     treeManager.addTask(finalsProject);
     treeManager.buildStack(false);
 
     assert(treeManager.completeTopTask().name == "Review Trees, Graphs, and Algorithms");
-    assert(treeManager.completeTopTask().name == "Take Practice test");
+    assert(treeManager.completeTopTask().name == "Take practice test");
     assert(treeManager.completeTopTask().name == "Make cheat sheets");
     assert(treeManager.completeTopTask().name == "Study for CS210 final");
     cout << "Test #7 passed!! N-ary subtask tree calculates time correctly and schedules the subtasks before the main task.\n";
