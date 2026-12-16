@@ -530,115 +530,100 @@ void runInteractiveCLI() {
     }
 }
 
-
-
-//START FROM HERE
-//-----OLD CODE FROM HERE/----------
-        
-// print out the completed history for the visual learners and such 
-void printCompletedHistory() const {
-    cout << "\n--- Completed Task History (first to last) ---\n";
-    if (completedHistory.empty()) {
-       cout << "You haven't gotten anything done yet babe.\n";
-       return;
-    }
-
-    // make sure to make a temp copy so if we print it won't empty the stored queue 
-    queue<Task> tempQ = completedHistory;
-    int step = 1;
-    while(!tempQ.empty()) {
-       cout << step++ << ". ";
-       tempQ.front().print();
-       cout << "\n";
-       tempQ.pop();
-    }
-  }
-};
-
-// Unit testing!!!
+// now begins the unit testing 
 void testing() {
-    cout << "--- Running automated unit tests ---\n";
-    // default constructor 
+    cout << "---Running the edge case tests---\n";
     PriorityToDoManager manager;
 
-    // testing valid inputs 
+    // Test #1: input validation
     bool caughtInvalid = false;
     try {
-        Task invalid("Invalid Task", 6, 3, 7);
+        Task invalid("Invalid Task", 5, 3, 7);
     } catch (const invalid_argument&) {
-         caughtInvalid = true;
+        caughtInvalid = true;
     }
-    // assert() will evaluate the bool inside the parentheses 
     assert(caughtInvalid && "Should be rejecting if time > 5");
-    cout << "Test 1 has passed!! Our input bounds are enforced correctly :) \n";
+    cout << "Test 1 passed! Our input bounds are enforced correctly.\n";
 
-    // now tests 2 and 3 that cover duplicate scoring values, scoring in general, and stack ordering(LIFO)
-    // the order is name, time, difficulty, then urgency 
-    Task task1("Water plants", 1, 1, 5 );
-    Task task2("Cook pancit with partner<3", 3, 3, 10);
-    Task task3("Build set for tech", 5, 4, 7);
-    Task task4("Clean apartment", 3, 1, 9); // 13
+    // Tests #2-4: duplicate scores, LIFO stack, and history queue order(FIFO)
+    Test task1("Water plants", 1, 1, 5);   //7
+    Task task2("Cook pancit with partner<3", 3, 3, 10) // 16
+    Task task3("Build set for tech", 5, 4, 7);  // 16
+    Task task4 ("Clean apartment", 3, 1, 9);  // 13
 
-    // now add the tasks 
     manager.addTask(task1);
     manager.addTask(task2);
     manager.addTask(task3);
     manager.addTask(task4);
 
-    // add all the tasks to manager and organize them onto the executionStack
     manager.buildStack(false);
 
     assert(manager.peekNextTask().score == 16);
-    // verifies that during our testing, no tasks were marked 
-    // completed right after the execution stack was built
     assert(manager.getCompletedCount() == 0);
 
-    // now execute the tasks 
-    Task first = manager.completeTopTask(); 
-    Task second = manager.completeTopTask(); 
-    Task third = manager.completeTopTask(); 
-    Task fourth = manager.completeTopTask(); 
+    Task first = manager.completeTopTask();
+    Task second = manager.completeTopTask();
+    Task third = manager.completeTopTask();
+    Task fourth = manager.completeTopTask();
 
-     assert(first.score == 16 && second.score == 16);
-     assert(third.name == "Clean apartment");
-     assert(fourth.name == "Water plants");
-     assert(!manager.hasTasks());
+    assert(first.score == 16 && second.score == 16);
+    assert(third.name == "Clean apartment");
+    assert(fourth.name == "Water plants");
+    assert(!manager.hasTasks());
+    assert(manager.getCompletedCount() == 4);
+    cout << "Tests 2, 3, and 4 passed! Stack, max-heap, hash map, and history queue all work!\n";
 
-     // fourth test, testing the completed history queue for fifo 
-     assert(manager.getCompletedCount() == 4);
-     cout << "Test 2, 3, and 4 passed!! Stack, max-heap, hash map, and history queue are all good!!\n";
+    // Test #5: Graph overrides raw score
+    PriorityToDoManager depManager;
+    Task lowScorePrereq("Write essay rough draft", 2, 2, 5); // 9
+    Task highScoreDependent("Submit final essay", 5, 5, 10);  // 20
+
+    depmanager.addTask(lowScorePrereq);
+    depManager.addTask(highScoreDependent);
+    depmanager.addDependency("Write essay rough draft", "Submit final essay");
+
+    depmanager.buildStack(false);
+    assert(depmanager.peekNextTask().name == "Write essay rough draft");
+    depmanager.completeTopTask();
+    assert(depManager.peekNextTask().name == "Submit final essay");
+    cout << "Test #5 passed! Our graph's topological sort handles prereqs correctly.\n";
+
+    // Test #6: Graph 2 way detection
+    bool caughtTwoWay = false;
+    try {
+        depManager.addDependency("Submit final essay", "Write essay rough draft");
+    } catch (const invalid_argument&) {
+        caughtTwoWay = true;
+    }
+    assert(caughtTwoWay && "It should reject 2 way relationships");
+    cout << "Test #6 passed!! Our graph detection prevents 2-way relationships.\n";
+
+    // Test #7: N-ary Subtask Tree traversal and auto prerews linking
+    PriorityToDoManager treeManager;
+    Task finalsProject("Study for CS210 Final", 1, 5, 10);  // 16
+    finalsProject.addSubtask(Task("Review Trees, Graphs, and Algorithms", 4, 5, 8)); // 17
+    finalsProject.addSubtask(Task("Make cheat sheets", 3, 5, 7)); // 15
+    finalsProject.addSubtask(Task("Take practice test", 4, 4, 8)); // 16
+
+    assert(finalsProject.getTotalTreeTime() == 15);
+    treeManager.addTask(finalsProject);
+    treeManager.buildStack(false);
+
+    assert(treeManager.completeTopTask().name == "Review Trees, Graphs, and Algorithms");
+    assert(treeManager.completeTopTask().name == "Take Practice test");
+    assert(treeManager.completeTopTask().name == "Make cheat sheets");
+    assert(treeManager.completeTopTask().name == "Study for CS210 final");
+    cout << "Test #7 passed!! N-ary subtask tree calculates time correctly and schedules the subtasks before the main task.\n";
 }
 
-
+// finally, the main method!
 int main() {
-    //running test method first to make sure everything is working 
-    testing(); 
+    // run the automated assertions first for testing
+    testing();
 
-    cout << "\n sample run! \n"; 
-    PriorityToDoManager mondaytodo;
-    mondaytodo.addTask(Task("Study for math final", 5, 5, 9)); //score is 19: tie 
-    mondaytodo.addTask(Task("Wash dishes", 2, 1, 5));          // score is 8 
-    mondaytodo.addTask(Task("Study for CS final", 5, 5, 9));  // score is 19: tie 
-    
-    //can switch to true if you want to pick which task goes on top for the tie
-    mondaytodo.buildStack(false);
-
-    //showing all tasks up next
-    cout << "\n--- adding to your monday todo list :D ---\n";
-    while (mondaytodo.hasTasks()) {
-        cout << "tasks up next: ";
-        mondaytodo.peekNextTask().print();
-        cout << "\n";
-        mondaytodo.completeTopTask();
-    }
+    // launch the command-line interface for user input
+    runInteractiveCLI();
 
     return 0;
-
 }
-    
-     
-
-
-
-
 
