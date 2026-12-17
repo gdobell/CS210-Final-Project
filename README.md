@@ -18,12 +18,12 @@ g++ -std=c++17 main.cpp -o task_manager
 ---
 
 # Data Structure Roles
-- *Stack*: Holds all of our tasks! Highest-priority and unlocked tasks at the top
-- *Max Heap*: Tracks the unique priority scores of available tasks.
-- *HashMap*: Groups available tasks by score to detect ties.
-- *Queue*: Logs completed tasks from first to last.
-- *Directed Acyclic Graph(DAG)*: Holds the task structure of prerequisites. If the prerequisite for writing the essay is writing the rough draft, the rough draft will need to get done first, and the graph handles that.
-- *N-ary Tree*: Models what each task is made of, meaning the subtasks. Mainly used for printing the hierarchy of tasks with indentation.
+- **Stack**: Holds all of our tasks! Highest-priority and unlocked tasks at the top
+- **Max Heap**: Tracks the unique priority scores of available tasks.
+- **HashMap**: Groups available tasks by score to detect ties.
+- **Queue**: Logs completed tasks from first to last.
+- **Directed Acyclic Graph(DAG)**: Holds the task structure of prerequisites. If the prerequisite for writing the essay is writing the rough draft, the rough draft will need to get done first, and the graph handles that.
+- **N-ary Tree**: Models what each task is made of, meaning the subtasks. Mainly used for printing the hierarchy of tasks with indentation.
 ---
 # Files 
 #### cpp/ToDoList.cpp: Holds everything: application, interactive menu, user flow, data structures, and application implementations. 
