@@ -21,7 +21,7 @@ g++ -std=c++17 main.cpp -o task_manager
 - **Stack**: Holds all of our tasks! Highest-priority and unlocked tasks at the top
 - **Max Heap**: Tracks the unique priority scores of available tasks.
 - **HashMap**: Groups available tasks by score to detect ties.
-- **Queue**: Logs completed tasks from first to last.
+- **Doubly Linked List**: Logs completed tasks from first to last.
 - **Directed Acyclic Graph(DAG)**: Holds the task structure of prerequisites. If the prerequisite for writing the essay is writing the rough draft, the rough draft will need to get done first, and the graph handles that.
 - **N-ary Tree**: Models what each task is made of, meaning the subtasks. Mainly used for printing the hierarchy of tasks with indentation.
 ---
@@ -29,4 +29,4 @@ g++ -std=c++17 main.cpp -o task_manager
 #### cpp/ToDoList.cpp: Holds everything: application, interactive menu, user flow, data structures, and application implementations. 
 ---
 # Complexity
-Stack and queue operations are all O(1) in time complexity. The hash table lookup is O (1) on average and O(n) in the worst case.  Post-order traversal is O(n), while a pre-order traversal is O(N*d), where d is the depth of our tree. Topological sort is O(V log V + E), while a Depth-First Search(DFS) is O(V + E).
+Stack and linked list operations are O(1), except printCompletedHistory, which is O(C), where C is the number of completed tasks. The hash table lookup is O (1) on average and O(n) in the worst case.  Post-order traversal is O(n), while a pre-order traversal is O(N*d), where d is the depth of our tree. Topological sort is O(V log V + E), while a Depth-First Search(DFS) is O(V + E).
