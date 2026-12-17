@@ -1,6 +1,5 @@
 # CS210 Final Project: Priority To-Do List Manager 
 ---
-
 ## Problem
 ---
 Students have so much schoolwork, chores, errands, networking, and general life tasks to get done that it gets difficult to know where to start. This C++17 program solves that by ranking these different tasks in order of most to least priority, taking into account urgency, difficulty, and the time it takes to complete. Our program's use is not limited to just students; anyone with a to-do list qualifies to use our program. 
