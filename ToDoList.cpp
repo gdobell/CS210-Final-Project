@@ -1,7 +1,8 @@
 #include <cassert> // for assert()
 #include <string>
+#include <queue>
+#include <list>
 #include <iostream>
-#include <queue>  // for queue and priority_queue
 #include <stack> // for stack
 #include <stdexcept> // for invalid_argument and runtime_error
 #include <unordered_map> 
@@ -84,8 +85,8 @@ private:
     priority_queue<int> maxHeap;
     //Data structure #3: hash map to group tasks by score to detect ties 
     unordered_map<int, vector <Task>>  scoreGroups; 
-    //Data structure #4: queue to log the completed tasks from first to last
-    queue<Task> completedHistory;
+    //Data structure #4: doubly linked list to log the completed tasks from first to last
+    list<Task> completedHistory;
 
     // an overall lookup table of all the registered tasks by name vs by score 
     unordered_map<string, Task> allTasks;
@@ -247,7 +248,7 @@ public:
                 resolvedBatch.push_back(tiedTasks[choice - 1]);
                 tiedTasks.erase(tiedTasks.begin() + (choice - 1));
             } else {
-                cout << " -> Keeping the default order(equal priority of completion.\n";
+                cout << " -> Keeping the default order(equal priority of completion).\n";
             }
         }
         for (const auto& t : tiedTasks) {
@@ -302,8 +303,8 @@ Task completeTopTask() {
     Task topTask = executionStack.top();
     executionStack.pop();
 
-    // record the finished task into our queue 
-    completedHistory.push(topTask);
+    // record the finished task into our list 
+    completedHistory.push_back(topTask);
 
     cout << "Completed from the top of the stack going down: ";
     topTask.print();
@@ -330,20 +331,17 @@ void printAllRegisteredTrees() const{
 //prints out all the tasks you've done
     void printCompletedHistory() const {
         cout << "\n All your finished tasks :D good job! \n";
-        //checks if the completed history queue is empty 
+        //checks if the completed history list is empty 
         if (completedHistory.empty()) {
-            cout << "You haven't gotten anything done yet.. lock in\n";
+            cout << "You haven't gotten anything done yet... lock in\n";
             return;//exit early if no tasks are done
         }
-//creates temporary copy of the queue so we dont erase the original history while printing
-        queue<Task> tempQ = completedHistory;
+        // iterate the linked list
         int step = 1;
-        // Loop until every item in the temporary queue has been processed
-        while (!tempQ.empty()) {
-            cout << step++ << ". "; // Print the current step number, then increment it for the next loop
-            tempQ.front().print();// Print the details of the task at the front of the queue
-            cout << "\n";// Move to a new line
-            tempQ.pop();// Remove the printed task from the temporary queue to move to the next one
+        for (const auto& task : completedHistory) {
+            cout << step++ << ". ";
+            task.print();
+            cout << "\n";
         }
     }
 };
@@ -549,7 +547,7 @@ void testing() {
     assert(caughtInvalid && "Should be rejecting if time > 5");
     cout << "Test 1 passed! Our input bounds are enforced correctly.\n";
 
-    // Tests #2-4: duplicate scores, LIFO stack, and history queue order(FIFO)
+    // Tests #2-4: duplicate scores, LIFO stack, and linked list history order
     Task task1("Water plants", 1, 1, 5);   //7
     Task task2("Cook pancit with partner<3", 3, 3, 10); // 16
     Task task3("Build set for tech", 5, 4, 7);  // 16
@@ -575,7 +573,7 @@ void testing() {
     assert(fourth.name == "Water plants");
     assert(!manager.hasTasks());
     assert(manager.getCompletedCount() == 4);
-    cout << "Tests 2, 3, and 4 passed! Stack, max-heap, hash map, and history queue all work!\n";
+    cout << "Tests 2, 3, and 4 passed! Stack, max-heap, hash map, and doubly linked list history all work!\n";
 
     // Test #5: Graph overrides raw score
     PriorityToDoManager depManager;
